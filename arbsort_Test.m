@@ -1,4 +1,4 @@
-function arbsort_test()
+function arbsort_Test()
 % Test function for ARBSORT.
 %
 % (c) 2014-2026 Stephen Cobeldick
@@ -15,7 +15,7 @@ obj.start()
 astMain(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%arbsort_test
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%arbsort_Test
 function astMain(chk)
 %
 try pad(strings(01)); iss=true; catch; iss=false; chk.warn('No string class.'); end %#ok<NASGU,CTCH,WNTAG>
@@ -280,5 +280,57 @@ if isw
 	chk.i(A0,@words2num,  'whole').o(Bw, [6,4,2,1,5,3], {'five_',[]; [],4;'two_',[]; [],3;'one_',[]; [],0}, [0,2])
 end
 %
+%% Error Handling %%
+%
+% First input: cell content and character-array dimensions.
+chk.i({'A',1}).e('SC:arbsort:A:CellInvalidContent')
+chk.i({['A';'B']}).e('SC:arbsort:A:CellInvalidContent')
+chk.i(reshape('AB',1,1,2)).e('SC:arbsort:A:CharNotMatrix')
+%
+% Character codes 0:3 are reserved for internal use.
+chk.i({char(0)}).e('SC:arbsort:A:ControlChars')
+chk.i({['A',char(3),'B']}).e('SC:arbsort:A:ControlChars')
+%
+% Each option category may be specified only once.
+chk.i({'A'},'ascend','descend').e('SC:arbsort:SortDirection:Overspecified')
+chk.i({'A'},'ignorecase','matchcase').e('SC:arbsort:CharCaseMatch:Overspecified')
+chk.i({'A'},'ignoredia','matchdia').e('SC:arbsort:DiacriticMatch:Overspecified')
+chk.i({'A'},'literal','regexp').e('SC:arbsort:LiteralVsRegexp:Overspecified')
+chk.i({'A'},'whole','partial').e('SC:arbsort:WholeVsPartial:Overspecified')
+chk.i({'A'},'collate','seqprio').e('SC:arbsort:SequencePriority:Overspecified')
+%
+% Unknown textual options.
+chk.i({'A'},'sideways').e('SC:arbsort:InvalidOptions')
+chk.i({'A'},'ascending').e('SC:arbsort:InvalidOptions')
+%
+% Sequence arrays may have no more than two dimensions or two rows.
+chk.i({'A'},reshape({'A','B'},1,1,2)).e('SC:arbsort:Sequence:MultiDimArray')
+chk.i({'A'},{'A';'B';'C'}).e('SC:arbsort:Sequence:TooManyRows')
+%
+% The match row of a sequence must not contain empty text.
+chk.i({'A'},{'A',''}).e('SC:arbsort:Sequence:EmptyText')
+chk.i({'A'},{'A','B';'a','b'}).o(@i) % valid replacement control
+chk.i({'A'},{'','B';'a','b'}).e('SC:arbsort:Sequence:EmptyText')
+%
+% Duplicate sequence expressions are ambiguous.
+chk.i({'A'},{'A','A'}).e('SC:arbsort:Sequence:DuplicateExpressions')
+chk.i({'A'},{'A','a'},'ignorecase').e('SC:arbsort:Sequence:MultipleMatches')
+%
+% A sequence element must not be enclosed by one outer group.
+chk.i({'A'},{'(A)'}).e('SC:arbsort:Sequence:ExpressionWithinGroup')
+chk.i({'AB'},{'(A|B)'}).e('SC:arbsort:Sequence:ExpressionWithinGroup')
+%
+% Different sequence elements must not match the same input substring.
+chk.i({'A'},{'A','a'}).e('SC:arbsort:Sequence:MultipleMatches')
+chk.i({'AB'},{'aB','Ab'}).e('SC:arbsort:Sequence:MultipleMatches')
+%
+% Sequence function output lengths must be N and N+1.
+chk.i({'A'},@astBadLengths).e('SC:arbsort:Sequence:FunctionOutputLengths')
+%
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%astMain
+function [num,spl] = astBadLengths(~)
+num = 1;
+spl = {'A'};
+end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%asBadLengths

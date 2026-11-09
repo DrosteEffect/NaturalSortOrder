@@ -1,4 +1,4 @@
-function natsort_test()
+function natsort_Test()
 % Test function for NATSORT.
 %
 % (c) 2012-2026 Stephen Cobeldick
@@ -15,7 +15,7 @@ obj.start()
 nsoMain(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsort_test
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsort_Test
 function nsoMain(chk)
 %
 try arbsort({'X'}); isa=true; catch; isa=false; chk.warn('No ARBSORT() found.'); end %#ok<CTCH,WNTAG>
@@ -723,6 +723,44 @@ chk.i(a, '[+-]?\d+\.?\d*'       ).o({'a5.034e1','a50','a+50.300','a+50.4','a51.'
 a =                       {'a2','a9','a1','a4','a10'};
 chk.i(a               ).o({'a1','a2','a4','a9','a10'}, [3,1,4,2,5])
 chk.i(a, [], 'descend').o({'a10','a9','a4','a2','a1'})
+%
+%% Error Handling %%
+%
+% First input: cell content and character-array dimensions.
+chk.i({'A',1}).e('SC:natsort:A:CellInvalidContent')
+chk.i({['A';'B']}).e('SC:natsort:A:CellInvalidContent')
+chk.i(reshape('AB',1,1,2)).e('SC:natsort:A:CharNotMatrix')
+%
+% The regular expression must be a character row vector or string scalar.
+chk.i({'1'},['\d+';'\d+']).e('SC:natsort:rgx:NotCharVector')
+chk.i({'1'},reshape('\d+',1,1,3)).e('SC:natsort:rgx:NotCharVector')
+chk.i({'1'},{'\d+'}).e('SC:natsort:rgx:InvalidType')
+chk.i({'1'},42).e('SC:natsort:rgx:InvalidType')
+%
+% Detect an option accidentally supplied as the second input.
+chk.i({'A1'},'ascend').e('SC:natsort:rgx:OptionMixUp')
+chk.i({'A1'},'ignorecase').e('SC:natsort:rgx:OptionMixUp')
+chk.i({'A1'},'num<char').e('SC:natsort:rgx:OptionMixUp')
+chk.i({'A1'},'%f').e('SC:natsort:rgx:OptionMixUp')
+%
+% Each textual option category may be specified only once.
+chk.i({'A1'},[],'ascend','descend').e('SC:natsort:SortDirection:Overspecified')
+chk.i({'A1'},[],'ignorecase','matchcase').e('SC:natsort:CaseMatching:Overspecified')
+chk.i({'A1'},[],'num<char','char<num').e('SC:natsort:CharNumOrder:Overspecified')
+chk.i({'A1'},[],'num<NaN','NaN<num').e('SC:natsort:NanNumOrder:Overspecified')
+chk.i({'A1'},[],'%f','%d').e('SC:natsort:sscanfFormat:Overspecified')
+%
+% Unknown or incorrectly typed optional arguments.
+chk.i({'A1'},[],'notAnOption').e('SC:natsort:InvalidOptions')
+chk.i({'A1'},[],'%q').e('SC:natsort:InvalidOptions')
+chk.i({'A1'},[],42).e('SC:natsort:InvalidOptions')
+chk.i({'A1'},[],{'ascend'}).e('SC:natsort:InvalidOptions')
+%
+% Only one external text-sorting function is permitted.
+chk.i({'A1'},[],@sort,@sort).e('SC:natsort:FunctionHandle:Overspecified')
+%
+% The selected conversion must return one value per matched number.
+chk.i({'1 2'},'\d+\s*\d+').e('SC:natsort:sscanf:ParsedValueMismatch')
 %
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%nsoMain

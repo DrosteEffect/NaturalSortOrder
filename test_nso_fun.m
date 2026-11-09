@@ -11,7 +11,7 @@ classdef test_nso_fun < handle
 	%          TEST_NSO_FUN_CHECK
 	properties
 		funHnd % handle to function under test
-		prgBar % handle to waitbar
+		barHnd % handle to waitbar
 		wrnOld % previous warnings
 		fmtOTL % format string open-to-line
 		inpArg = {}; % input arguments
@@ -32,20 +32,45 @@ classdef test_nso_fun < handle
 			end
 			obj.funHnd = fnh;
 			obj.fmtOTL = fmt;
-			obj.prgBar = waitbar(0,'Counting tests...', 'IntegerHandle','off', 'Name',dbs(2).name);
-			drawnow()
+			obj.barHnd = myWaitbar(0,'Counting tests...', 'IntegerHandle','off', 'Name',dbs(2).name);
+		end
+		function delete(obj) % destructor
+			try %#ok<TRYNC>
+				close(obj.barHnd);
+			end
 		end
 		function warn(obj,txt) % warning text
 			if obj.cntFlg
 				warning(txt)
 			end
 		end
-		function out = o(obj,varargin) % expected outputs
-			obj.outExp = varargin;
-			if nargout
-				out = obj;
-			else
-				obj.check();
+		function e(obj,erX) % expected error identifier
+			assert(ischar(erX),'Expected error identifier must be a character row vector.')
+			if obj.cntFlg % count
+				obj.cntTot = obj.cntTot + 1;
+			else % execute and compare
+				obj.cntNow = obj.cntNow + 1;
+				myWaitbar(obj.cntNow/obj.cntTot,obj.barHnd,sprintf('Running test %d of %d',obj.cntNow,obj.cntTot));
+				dbs = dbstack();
+				erA = '<no error>';
+				unused = cell(size(obj.outExp));
+				try
+					[unused{:}] = obj.funHnd(obj.inpArg{:}); %#ok<NASGU>
+				catch exc
+					erA = exc.identifier;
+				end
+				boo = ~strcmp(erA,erX);
+				if boo
+					fprintf(obj.fmtOTL,dbs(2).file,dbs(2).line);
+					fprintf(' (error identifier)\n');
+					fprintf('actual: %s\n',erA);
+					fprintf('expect: %s\n',erX);
+					fprintf('     \x394: ')
+					fprintf(2,'%s\n',myTextDiff(erA,erX)); % red!
+				end
+				obj.cntFld = obj.cntFld + boo;
+				obj.inpArg = {};
+				obj.outExp = {};
 			end
 		end
 		function out = i(obj,varargin) % input arguments
@@ -56,21 +81,26 @@ classdef test_nso_fun < handle
 				obj.check();
 			end
 		end
+		function out = o(obj,varargin) % expected outputs
+			obj.outExp = varargin;
+			if nargout
+				out = obj;
+			else
+				obj.check();
+			end
+		end
 		function start(obj) % start execution
 			obj.cntFlg = false;
 			obj.wrnOld = warning('off','SC:natsort:rgx:SanityCheck');
-			waitbar(0,obj.prgBar,'Starting tests...');
-			drawnow()
+			myWaitbar(0,obj.barHnd,'Starting tests...');
 		end
 		function finish(obj) % finish execution
 			dbs = dbstack();
 			fprintf(obj.fmtOTL, dbs(2).file, dbs(2).line);
-			fprintf(' %d of %d tests failed.\n', obj.cntFld, obj.cntTot)
-			close(obj.prgBar);
-		end
-		function delete(obj)  % Destructor must never throw an error!
-			try %#ok<TRYNC>
-				warning(obj.wrnOld);
+			if obj.cntFld
+				fprintf(' %d of %d tests failed.\n', obj.cntFld, obj.cntTot);
+			else
+				fprintf(' All %d tests passed.\n', obj.cntTot)
 			end
 		end
 		function check(obj) % compare expected against actual output
@@ -78,8 +108,7 @@ classdef test_nso_fun < handle
 				obj.cntTot = obj.cntTot + 1;
 			else % execute & compare
 				obj.cntNow = obj.cntNow + 1;
-				waitbar(obj.cntNow/obj.cntTot, obj.prgBar, sprintf('Running test %d of %d', obj.cntNow, obj.cntTot));
-				drawnow()
+				myWaitbar(obj.cntNow/obj.cntTot, obj.barHnd, sprintf('Running test %d of %d', obj.cntNow, obj.cntTot));
 				dbs = dbstack();
 				inC = obj.inpArg;
 				xpC = obj.outExp;
@@ -95,7 +124,7 @@ classdef test_nso_fun < handle
 						boo(k) = true;
 						opT = class(opA);
 						xpT = class(xpA);
-					elseif ~tnfIsEqNan(opA,xpA)
+					elseif ~myIsEqNan(opA,xpA)
 						boo(k) = true;
 						if isa(xpA,'table') || isa(xpA,'timetable')
 							opV = opA.Properties.VariableNames;
@@ -105,30 +134,25 @@ classdef test_nso_fun < handle
 								[~,xpX] = ismember(xpA,opA,'rows');
 								opY = 1:size(opA,1);
 								xpY = 1:size(xpA,1);
-								opT = ['RowIndices:',tnfPretty(xpX),tnfPretty(opY(:))];
-								xpT = ['RowIndices:',tnfPretty(xpY(:)),tnfPretty(opX)];
+								opT = ['RowIndices:',myPretty(xpX),myPretty(opY(:))];
+								xpT = ['RowIndices:',myPretty(xpY(:)),myPretty(opX)];
 							else % different variables
 								boo(k) = true;
-								opT = ['VariableNames:',tnfPretty(opV)];
-								xpT = ['VariableNames:',tnfPretty(xpV)];
+								opT = ['VariableNames:',myPretty(opV)];
+								xpT = ['VariableNames:',myPretty(xpV)];
 							end
 						else % string, cell of char, char, numeric, struct
-							opT = tnfPretty(opA);
-							xpT = tnfPretty(xpA);
+							opT = myPretty(opA);
+							xpT = myPretty(xpA);
 						end
 					end
 					if boo(k)
-						dmn = min(numel(opT),numel(xpT));
-						dmx = max(numel(opT),numel(xpT));
-						erT = repmat('^',1,dmx);
-						erT(opT(1:dmn)==xpT(1:dmn)) = ' ';
-						%
 						fprintf(obj.fmtOTL, dbs(3).file, dbs(3).line);
 						fprintf(' (output #%d)\n',k);
 						fprintf('actual: %s\n', opT);
 						fprintf('expect: %s\n', xpT);
 						fprintf('     \x394: ')
-						fprintf(2,'%s\n',erT); % red!
+						fprintf(2,'%s\n',myTextDiff(opT,xpT)); % red!
 					end
 				end
 				obj.cntFld = obj.cntFld + any(boo);
@@ -138,15 +162,31 @@ classdef test_nso_fun < handle
 	end
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_nso_fun
-function out = tnfIsEqNan(varargin)
+function varargout = myWaitbar(varargin)
+% Protect against systems that do not support graphics, e.g. FEX.
+varargout = cell(1,nargout);
+try %#ok<TRYNC>
+	[varargout{:}] = waitbar(varargin{:});
+	drawnow()
+end
+end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%myWaitbar
+function txt = myTextDiff(A,B)
+dmn = min(numel(A),numel(B));
+dmx = max(numel(A),numel(B));
+txt = repmat('^',1,dmx);
+txt(A(1:dmn)==B(1:dmn)) = ' ';
+end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%myTextDiff
+function out = myIsEqNan(varargin)
 try
 	out = isequalwithequalnans(varargin{:}); %#ok<DISEQN>
 catch
 	out = isequaln(varargin{:});
 end
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%tnfIsEqNan
-function out = tnfPretty(inp)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%myIsEqNan
+function out = myPretty(inp)
 if isempty(inp)|| ndims(inp)>2 %#ok<ISMAT>
 	out = sprintf('x%u',size(inp));
 	out = sprintf('%s %s',out(2:end),class(inp));
@@ -167,12 +207,12 @@ elseif isa(inp,'string')
 		out = sprintf('[%s]',out(2:end));
 	end
 elseif iscell(inp)
-	tmp = cellfun(@tnfPretty,inp.','uni',0);
+	tmp = cellfun(@myPretty,inp.','uni',0);
 	fmt = repmat(',%s',1,size(inp,2));
 	out = sprintf([';',fmt(2:end)],tmp{:});
 	out = sprintf('{%s}',out(2:end));
 else
-	error('Class "%s" is not supported.',class(inp))
+	out = regexprep(evalc('disp(inp)'),'\s+',' ');
 end
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%tnfPretty
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%myPretty

@@ -1,4 +1,4 @@
-function natsortrows_test()
+function natsortrows_Test()
 % Test function for NATSORTROWS.
 %
 % (c) 2014-2025 Stephen Cobeldick
@@ -15,7 +15,7 @@ obj.start()
 nsrMain(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsortrows_test
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsortrows_Test
 function nsrMain(chk)
 %
 try categorical(0); isc=true; catch; isc=false; chk.warn('No categorical class.'); end %#ok<CTCH,WNTAG>
@@ -430,6 +430,111 @@ if ist
 	chk.i(txtA, [], [-3,+2]).o(txtA(X3d2a,:), X3d2a(:))
 	chk.i(txtA, [], [-3,-2]).o(txtA(X3d2d,:), X3d2d(:))
 	%
+end
+%
+%% Error Handling %%
+%
+% The input must be two-dimensional.
+chk.i(reshape({'A','B'},1,1,2)).e('SC:natsortrows:A:NotMatrix')
+%
+% Only one numeric or logical column selector is permitted.
+A = {'A','1';'B','2'};
+chk.i(A,[],1,2).e('SC:natsortrows:column:Overspecified')
+chk.i(A,[],[true,false],1).e('SC:natsortrows:column:Overspecified')
+%
+% Logical column selectors must be vectors within the column count.
+chk.i(A,[],[true,false,true]).e('SC:natsortrows:column:IndexMismatchLogical')
+chk.i(A,[],true(2)).e('SC:natsortrows:column:IndexMismatchLogical')
+%
+% Numeric column selectors must contain valid nonzero whole subscripts.
+chk.i(A,[],0).e('SC:natsortrows:column:IndexMismatchNumeric')
+chk.i(A,[],3).e('SC:natsortrows:column:IndexMismatchNumeric')
+chk.i(A,[],-3).e('SC:natsortrows:column:IndexMismatchNumeric')
+chk.i(A,[],1.5).e('SC:natsortrows:column:IndexMismatchNumeric')
+chk.i(A,[],1+1i).e('SC:natsortrows:column:IndexMismatchNumeric')
+chk.i(A,[],[1,2;2,1]).e('SC:natsortrows:column:IndexMismatchNumeric')
+%
+% Array direction option must be unique.
+chk.i(A,[],{'ascend'},'descend').e('SC:natsortrows:direction:Overspecified')
+chk.i(A,[],{'ascend'},{'descend'}).e('SC:natsortrows:direction:Overspecified')
+%
+% Direction must be a cell vector containing valid character vectors.
+chk.i(A,[],{'ascend','descend';'ignore','ascend'}).e('SC:natsortrows:direction:CellNotVector')
+chk.i(A,[],{'ascend',1}).e('SC:natsortrows:direction:CellContentNotChar')
+chk.i(A,[],{'ascend',['A';'B']}).e('SC:natsortrows:direction:CellContentNotChar')
+chk.i(A,[],{'ascend','sideways'}).e('SC:natsortrows:direction:NotAscendDescend')
+%
+% One direction is required for every selected column.
+chk.i(A,[],{'ascend'}).e('SC:natsortrows:direction:NumberDirections')
+chk.i(A,[],[1,2],{'ascend'}).e('SC:natsortrows:direction:NumberDirections')
+%
+% Detect wrapper options accidentally supplied as the second input.
+chk.i(A,'RowNames').e('SC:natsortrows:rgx:OptionMixUp')
+chk.i(A,'RowTimes').e('SC:natsortrows:rgx:OptionMixUp')
+%
+% Errors propagated from NATSORT.
+chk.i(A,[],'ignorecase','matchcase').e('SC:natsort:CaseMatching:Overspecified')
+chk.i(A,[],'sideways').e('SC:natsort:InvalidOptions')
+chk.i({'1 2'},'\d+\s*\d+').e('SC:natsort:sscanf:ParsedValueMismatch')
+%
+if ist
+	%% Table Error Handling %%
+	%
+	T = cell2table({'A','2';'B','1'},'VariableNames',{'V1','V2'},'RowNames',{'R2','R1'});
+	%
+	% RowTimes is only valid for timetables.
+	chk.i(T,[],'RowTimes').e('SC:natsortrows:RowTimes:InvalidForTable')
+	%
+	% RowNames or the row-dimension name may be supplied only once.
+	chk.i(T,[],'RowNames','Row').e('SC:natsortrows:RowNames:Overspecified')
+	chk.i(T,[],'RowNames','ROWNAMES').e('SC:natsortrows:RowNames:Overspecified')
+	%
+	% RowNames sorting is exclusive of column and variable selectors.
+	chk.i(T,[],'RowNames',1).e('SC:natsortrows:RowNames:NotExclusive')
+	chk.i(T,[],'RowNames',{'V1'}).e('SC:natsortrows:RowNames:NotExclusive')
+	%
+	% A single variable name cannot be repeated.
+	chk.i(T,[],'V1','V1').e('SC:natsortrows:VariableName:Overspecified')
+	%
+	% A single variable-name option is exclusive of column/cell selectors.
+	chk.i(T,[],'V1',1).e('SC:natsortrows:VariableName:NotExclusive')
+	chk.i(T,[],'V1',{'V2'}).e('SC:natsortrows:VariableName:NotExclusive')
+	%
+	% Optional cell arrays must be vectors of character row vectors.
+	chk.i(T,[],{'V1','V2';'V2','V1'}).e('SC:natsortrows:option:CellNotVector')
+	chk.i(T,[],{'V1',1}).e('SC:natsortrows:option:CellContentNotChar')
+	%
+	% Only one vars cell array is permitted.
+	chk.i(T,[],{'V1'},{'V2'}).e('SC:natsortrows:vars:Overspecified')
+	%
+	% Vars cannot be combined with numeric or logical column selectors.
+	chk.i(T,[],{'V1'},1).e('SC:natsortrows:vars:NotExclusive')
+	chk.i(T,[],{'V1'},[true,false]).e('SC:natsortrows:vars:NotExclusive')
+	%
+	% Variable names are case-sensitive and must exist exactly once.
+	chk.i(T,[],{'UnknownVariable'}).e('SC:natsortrows:vars:UnrecognizedName')
+	chk.i(T,[],{'v1'}).e('SC:natsortrows:vars:UnrecognizedName')
+	%
+	% Table direction arrays must be unique and correctly sized.
+	chk.i(T,[],{'V1'},{'ascend'},{'descend'}).e('SC:natsortrows:direction:Overspecified')
+	chk.i(T,[],{'V1','V2'},{'ascend'}).e('SC:natsortrows:direction:NumberDirections')
+end
+%
+if isi
+	%% Timetable Error Handling %%
+	%
+	TT = timetable(datetime(2026,1,[2;1]),{'A2';'A1'},'VariableNames',{'V1'});
+	%
+	% RowNames is only valid for tables.
+	chk.i(TT,[],'RowNames').e('SC:natsortrows:RowNames:InvalidForTimetable')
+	%
+	% RowTimes or the timetable row-dimension name may be supplied only once.
+	rowDim = TT.Properties.DimensionNames{1};
+	chk.i(TT,[],'RowTimes',rowDim).e('SC:natsortrows:RowTimes:Overspecified')
+	%
+	% RowTimes sorting is exclusive of variable or column selectors.
+	chk.i(TT,[],'RowTimes',1).e('SC:natsortrows:RowTimes:NotExclusive')
+	chk.i(TT,[],'RowTimes',{'V1'}).e('SC:natsortrows:RowTimes:NotExclusive')
 end
 %
 end

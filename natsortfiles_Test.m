@@ -1,4 +1,4 @@
-function natsortfiles_test()
+function natsortfiles_Test()
 % Test function for NATSORTFILES.
 %
 % (c) 2014-2025 Stephen Cobeldick
@@ -15,7 +15,7 @@ obj.start()
 nsfMain(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsortfiles_test
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%natsortfiles_Test
 function nsfMain(chk)
 %
 c2s = @(c)struct('name',cellstr(c));
@@ -456,6 +456,44 @@ chk.i(...
 	{'Picture1.jpg';'Picture2.jpg';'Picture3.jpg';'Picture4.jpg';'Picture5.jpg';'Picture6.jpg';'Picture7.jpg';'Picture8.jpg';'Picture9.jpg';'Picture10.jpg';'Picture11.jpg';'Picture12.jpg'})
 %
 %rmdir(P,'s')
+%
+%% Error Handling %%
+%
+% Structure input must contain a valid name field.
+chk.i(struct('date','01-Jan-2026')).e('SC:natsortfiles:A:StructMissingNameField')
+chk.i(struct('name',{'A.txt',1})).e('SC:natsortfiles:A:NameFieldInvalidType')
+chk.i(struct('name',{'A.txt',['A';'B']})).e('SC:natsortfiles:A:NameFieldInvalidType')
+% A folder field, when present, must contain character row vectors.
+chk.i(struct('name','A.txt','folder',1)).e('SC:natsortfiles:A:FolderFieldInvalidType')
+chk.i(struct('name','A.txt','folder',['A';'B'])).e('SC:natsortfiles:A:FolderFieldInvalidType')
+%
+% Cell input must contain only character row vectors.
+chk.i({'A.txt',1}).e('SC:natsortfiles:A:CellContentInvalidType')
+chk.i({['A';'B']}).e('SC:natsortfiles:A:CellContentInvalidType')
+%
+% Character input must be a matrix.
+chk.i(reshape('ABC',1,1,3)).e('SC:natsortfiles:A:CharNotMatrix')
+%
+% Unsupported first-input classes.
+chk.i(123).e('SC:natsortfiles:A:InvalidType')
+chk.i(true).e('SC:natsortfiles:A:InvalidType')
+%
+% File-specific options may be specified only once.
+chk.i({'A.txt'},[],'rmdot','RMDOT').e('SC:natsortfiles:rmdot:Overspecified')
+chk.i({'A.txt'},[],'noext','NOEXT').e('SC:natsortfiles:noext:Overspecified')
+chk.i({'A.txt'},[],'xpath','XPATH').e('SC:natsortfiles:xpath:Overspecified')
+%
+% Detect file-specific options accidentally supplied as the second input.
+chk.i({'A.txt'},'rmdot').e('SC:natsortfiles:rgx:OptionMixUp')
+chk.i({'A.txt'},'noext').e('SC:natsortfiles:rgx:OptionMixUp')
+chk.i({'A.txt'},'xpath').e('SC:natsortfiles:rgx:OptionMixUp')
+%
+% Errors propagated from NATSORT.
+chk.i({'A1.txt'},[],'ascend','descend').e('SC:natsort:SortDirection:Overspecified')
+chk.i({'A1.txt'},[],'ignorecase','matchcase').e('SC:natsort:CaseMatching:Overspecified')
+chk.i({'A1.txt'},[],'notAnOption').e('SC:natsort:InvalidOptions')
+chk.i({'A1.txt'},[],42).e('SC:natsort:InvalidOptions')
+chk.i({'1 2.txt'},'\d+\s*\d+').e('SC:natsort:sscanf:ParsedValueMismatch')
 %
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%nsfMain
