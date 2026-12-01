@@ -1,4 +1,4 @@
-function test_nso_fun_check()
+function privateNsoCheck()
 % Quick sanity check of the NaturalSortOrder test class.
 %
 % (c) 2012-2026 Stephen Cobeldick
@@ -6,16 +6,16 @@ function test_nso_fun_check()
 %% Dependencies %%
 %
 % * MATLAB R2017a or later.
-% * test_nso_fun.m from <www.mathworks.com/matlabcentral/fileexchange/34464>
+% * privateNsoChk.m from <www.mathworks.com/matlabcentral/fileexchange/34464>
 %
 % See also TEST_NSO_FUN
-obj = test_nso_fun(@deal);
+obj = privateNsoChk(@deal);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_nso_fun_check
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%privateNsoCheck
 function mainfun(chk)
 % All should pass:
 chk.i([],'',{},"X").o([],'',{},"X")

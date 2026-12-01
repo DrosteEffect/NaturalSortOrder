@@ -8,8 +8,8 @@ function arbsort_Test()
 % * MATLAB R2020a or later: <https://www.mathworks.com/help/matlab/matlab_env/script-compatibility-1.html>
 % * arbsort.m & testfun_nso.m from <www.mathworks.com/matlabcentral/fileexchange/132263>
 %
-% See also ARBSORT TEST_NSO_FUN NATSORT_TEST NATSORTFILES_TEST NATSORTROWS_TEST
-obj = test_nso_fun(@arbsort);
+% See also ARBSORT PRIVATENSOCHK NATSORT_TEST NATSORTFILES_TEST NATSORTROWS_TEST
+obj = privateNsoChk(@arbsort);
 astMain(obj) % count
 obj.start()
 astMain(obj) % check

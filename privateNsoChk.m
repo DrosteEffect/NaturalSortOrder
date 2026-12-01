@@ -1,4 +1,4 @@
-classdef test_nso_fun < handle
+classdef privateNsoChk < handle
 	% Class for comparing actual function output against expected output.
 	%
 	% (c) 2012-2026 Stephen Cobeldick
@@ -22,7 +22,7 @@ classdef test_nso_fun < handle
 		cntFlg = true; % count vs compare
 	end
 	methods
-		function obj = test_nso_fun(fnh) % constructor
+		function obj = privateNsoChk(fnh) % constructor
 			dbs = dbstack();
 			fmt = '%s|%3d:';
 			try %#ok<TRYNC> Octave
@@ -161,7 +161,7 @@ classdef test_nso_fun < handle
 		end
 	end
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_nso_fun
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%privateNsoChk
 function varargout = myWaitbar(varargin)
 % Protect against systems that do not support graphics, e.g. FEX.
 varargout = cell(1,nargout);

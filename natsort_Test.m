@@ -6,10 +6,10 @@ function natsort_Test()
 %% Dependencies %%
 %
 % * MATLAB R2009b or later.
-% * natsort.m & test_nso_fun.m from <www.mathworks.com/matlabcentral/fileexchange/34464>
+% * natsort.m & privateNsoChk.m from <www.mathworks.com/matlabcentral/fileexchange/34464>
 %
-% See also NATSORT TEST_NSO_FUN ARBSORT_TEST NATSORTFILES_TEST NATSORTROWS_TEST
-obj = test_nso_fun(@natsort);
+% See also NATSORT PRIVATENSOCHK ARBSORT_TEST NATSORTFILES_TEST NATSORTROWS_TEST
+obj = privateNsoChk(@natsort);
 nsoMain(obj) % count
 obj.start()
 nsoMain(obj) % check
